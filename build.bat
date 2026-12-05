@@ -14,7 +14,7 @@ if not exist local.properties (
 )
 
 echo Building Logbook...
-call gradlew.bat assembleRelease --console=plain -q
+call "%~dp0gradlew.bat" assembleRelease --console=plain -q
 if errorlevel 1 ( echo Build failed. & pause & exit /b 1 )
 
 if not exist dist mkdir dist
