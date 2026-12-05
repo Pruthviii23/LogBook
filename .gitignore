@@ -14,3 +14,7 @@ data/
 *.jks
 *.keystore
 keystore.properties
+
+# Built APKs contain your bundled personal data
+*.apk
+dist/

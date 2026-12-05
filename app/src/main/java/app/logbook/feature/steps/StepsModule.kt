@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -61,11 +62,12 @@ fun AccessNotice(access: StepsAccess, compact: Boolean = false) {
             Note(if (compact) "Allow step access to see your daily steps." else
                 "Your phone counts steps through Health Connect. Allow this app to read your daily step total. It only reads steps, and nothing leaves your phone.")
             Spacer(Modifier.height(Space.md))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                PrimaryButton("Allow step access", { launcher.launch(setOf(Graph.steps.permission)) })
-                if (!compact) QuietButton("Open Health Connect", {
-                    runCatching { context.startActivity(Graph.steps.manageIntent()) }
-                })
+            PrimaryButton("Allow step access", { launcher.launch(setOf(Graph.steps.permission)) }, Modifier.fillMaxWidth())
+            if (!compact) {
+                Spacer(Modifier.height(Space.sm))
+                QuietButton("Open Health Connect", { runCatching { context.startActivity(Graph.steps.manageIntent()) } }, Modifier.fillMaxWidth())
+                Text("If the Allow button does nothing, Android has stopped asking. Turn steps on for Logbook in Health Connect instead.",
+                    style = Type.caption, modifier = Modifier.padding(top = Space.sm))
             }
         }
         StepsAccess.Granted -> {}
@@ -80,8 +82,8 @@ private fun StepsScreen() {
     val rows by remember { Graph.db.steps().range(start, end) }.collectAsStateWithLifecycle(emptyList())
     val t by remember { Graph.db.prefs().targets() }.collectAsStateWithLifecycle(Targets())
     val byDay = rows.associate { it.day to it.steps }
-    val todaySteps = byDay[end] ?: 0
-    fun avg(days: Int): Long { val v = (end - days + 1..end).mapNotNull { byDay[it] }; return if (v.isEmpty()) 0 else v.sum() / v.size }
+    val todaySteps = byDay[end]
+    fun avg(days: Int): String { val v = (end - days + 1..end).mapNotNull { byDay[it] }; return if (v.isEmpty()) "–" else steps(v.sum() / v.size) }
     val hit = (start..end).count { (byDay[it] ?: 0) >= t.steps }
     val recorded = (start..end).count { byDay.containsKey(it) }
 
@@ -89,7 +91,7 @@ private fun StepsScreen() {
         verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         item { Header("Steps", "From Health Connect") }
         if (access != StepsAccess.Granted) item { Panel { AccessNotice(access) } }
-        item { Panel { GoalMeter("Today", todaySteps, t.steps, ::steps) } }
+        if (access == StepsAccess.Granted || todaySteps != null) item { Panel { GoalMeter("Today", todaySteps ?: 0, t.steps, ::steps) } }
         error?.let { e -> item { Panel { Note(e) } } }
         item {
             Panel {
@@ -102,9 +104,9 @@ private fun StepsScreen() {
                 }
                 Spacer(Modifier.height(Space.lg))
                 Row {
-                    Stat("7-day average", steps(avg(7)), Modifier.weight(1f))
-                    Stat("30-day average", steps(avg(30)), Modifier.weight(1f))
-                    Stat("Target hit", "$hit of $recorded", Modifier.weight(1f))
+                    Stat("7-day average", avg(7), Modifier.weight(1f))
+                    Stat("30-day average", avg(30), Modifier.weight(1f))
+                    Stat("Target hit", if (recorded == 0) "–" else "$hit of $recorded days", Modifier.weight(1f))
                 }
             }
         }

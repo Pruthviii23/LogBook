@@ -56,7 +56,8 @@ class StepsRepo(private val context: Context, private val db: LogbookDb) {
         val existing = db.steps().rangeNow(from.toEpochDay(), to.toEpochDay()).associateBy { it.day }
         val rows = groups.mapNotNull { g ->
             val day = g.startTime.toLocalDate().toEpochDay()
-            val count = g.result[StepsRecord.COUNT_TOTAL] ?: 0L
+            // No record at all means "no data", not zero steps: skip it so averages stay honest.
+            val count = g.result[StepsRecord.COUNT_TOTAL] ?: return@mapNotNull null
             // Never let an empty Health Connect day overwrite steps imported from your sheet.
             if (count == 0L && existing[day]?.source == "import") null
             else StepDay(day, count, "health_connect")

@@ -65,8 +65,8 @@ object FoodModule : TrackerModule {
         return listOf(
             CsvTable("food_log.csv", listOf("date", "time", "food", "amount", "unit", "kcal", "protein_g", "carbs_g", "fat_g"),
                 db.allEntries().map {
-                    listOf(it.day.asDate(), Instant.ofEpochMilli(it.createdAt).atZone(zone).toLocalTime().withNano(0),
-                        it.name, it.amount, it.unit, num(it.kcal), num(it.protein), it.carbs?.let { c -> num(c) }, it.fat?.let { f -> num(f) })
+                    listOf(it.day.asDate(), Instant.ofEpochMilli(it.createdAt).atZone(zone).toLocalTime().withSecond(0).withNano(0),
+                        it.name, num(it.amount, 2), it.unit, num(it.kcal), num(it.protein), it.carbs?.let { c -> num(c) }, it.fat?.let { f -> num(f) })
                 }),
             CsvTable("foods.csv", listOf("name", "kind", "per", "unit", "kcal", "protein_g", "carbs_g", "fat_g", "fiber_g", "default_amount", "notes"),
                 db.allFoods().map { listOf(it.name, it.kind, it.per, it.unit, it.kcal, it.protein, it.carbs, it.fat, it.fiber, it.defaultAmount, it.notes) }),
@@ -86,7 +86,7 @@ private fun FoodDayScreen(nav: NavController) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-        item { Header("Food", if (list.isEmpty()) null else "${list.size} items") }
+        item { Header("Food", if (list.isEmpty()) null else "${list.size} item${if (list.size == 1) "" else "s"}") }
         item { DayBar(day) { day = it } }
         item {
             Panel {
@@ -150,7 +150,7 @@ private fun FoodPickerScreen(nav: NavController) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm)) {
         item { Header("Add food", "Most eaten first") }
         item { Field(query, { query = it }, "Search your foods", leading = Icons.Filled.Search); Spacer(Modifier.height(Space.sm)) }
-        item {
+        if (all.none { it.food.name.equals(q, ignoreCase = true) }) item {
             Row3(if (q.isEmpty()) "New food" else "New food “$q”", "Add it to your list once, reuse it after", null,
                 onClick = { nav.navigate("food/edit/0?name=${android.net.Uri.encode(q)}") },
                 titleStyle = Type.body.copy(color = Palette.accent))
@@ -198,7 +198,7 @@ private fun AmountSheet(
     var text by remember { mutableStateOf(num(initial, 2)) }
     val amount = text.toDoubleOrNull()?.takeIf { it > 0 }
     val m = amount?.let(preview)
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.raised) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.surface) {
         Column(Modifier.padding(horizontal = Space.lg).padding(bottom = Space.xl)) {
             Text(title, style = Type.title)
             Spacer(Modifier.height(Space.lg))

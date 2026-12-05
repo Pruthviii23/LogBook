@@ -75,8 +75,8 @@ object WorkoutModule : TrackerModule {
         return listOf(
             CsvTable(
                 "workout_sets.csv", listOf("date", "exercise", "group", "weight_kg", "reps", "logged_at"),
-                sets.map { listOf(it.set.day.asDate(), it.exerciseName, it.muscleGroup, it.set.weightKg, it.set.reps,
-                    Instant.ofEpochMilli(it.set.createdAt).atZone(zone).toLocalDateTime()) },
+                sets.map { listOf(it.set.day.asDate(), it.exerciseName, it.muscleGroup, num(it.set.weightKg, 2), it.set.reps,
+                    Instant.ofEpochMilli(it.set.createdAt).atZone(zone).toLocalDateTime().withSecond(0).withNano(0)) },
             ),
             CsvTable("exercises.csv", listOf("name", "group"),
                 Graph.db.workouts().allExercises().map { listOf(it.name, it.muscleGroup) }),
@@ -223,7 +223,8 @@ private fun ExerciseScreen(nav: NavController, exerciseId: Long) {
                     Text("Last time · ${dayLabel(prevDay)}", style = Type.label)
                     Spacer(Modifier.height(Space.xs))
                     Text(last.joinToString("   ") { setText(it.weightKg, it.reps) }, style = Type.num)
-                    if (bestEver != null && bestEver.day != day) {
+                    // Always present once there is history, so logging a new best never shifts the input below.
+                    if (bestEver != null) {
                         Spacer(Modifier.height(Space.xs))
                         Text("Best set: ${num(bestEver.weightKg, 2)} kg × ${bestEver.reps} · ${dayLabel(bestEver.day)}", style = Type.numSmall)
                     }

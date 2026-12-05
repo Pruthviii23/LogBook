@@ -219,7 +219,7 @@ fun Field(value: String, onValue: (String) -> Unit, placeholder: String, modifie
         singleLine = true, keyboardOptions = keyboard, textStyle = Type.body,
         shape = RoundedCornerShape(Radius.control),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = Palette.surface, unfocusedContainerColor = Palette.surface,
+            focusedContainerColor = Palette.raised, unfocusedContainerColor = Palette.raised,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
             cursorColor = Palette.accent,
         ),
