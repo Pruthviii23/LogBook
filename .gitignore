@@ -1,0 +1,16 @@
+# Build output and local machine config
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+
+# Personal data: your food list, history and targets. Bundled into the APK at build time, never committed.
+data/
+
+# Signing keys never go in the repo
+*.jks
+*.keystore
+keystore.properties
