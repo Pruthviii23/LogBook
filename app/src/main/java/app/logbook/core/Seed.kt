@@ -61,7 +61,11 @@ object Seed {
             val entries = read("food_log.csv").map { r ->
                 val day = LocalDate.parse(r.getValue("date"))
                 val name = r.getValue("food")
+                val meal = r["meal"]?.takeIf { it.isNotBlank() }
                 FoodEntry(
+                    mealName = meal,
+                    // Rows of the same meal on the same day share a group, so they show as one meal again.
+                    mealGroup = meal?.let { day.toEpochDay() * 1_000_000 + (it.lowercase().hashCode().toLong() and 0xFFFFF) },
                     day = day.toEpochDay(),
                     createdAt = millis(day, LocalTime.parse(r.getValue("time"))) + order++ * 1000,
                     foodId = db.food().foodByName(name)?.id,
@@ -71,6 +75,18 @@ object Seed {
                 )
             }
             db.food().insertEntries(entries)
+
+            read("meals.csv").groupBy { it.getValue("meal") }.forEach { (meal, rows) ->
+                val id = db.food().insertMeal(Meal(name = meal))
+                db.food().insertMealItems(rows.mapIndexedNotNull { i, r ->
+                    db.food().foodByName(r.getValue("food"))?.let { f -> MealItem(mealId = id, foodId = f.id, amount = r.getValue("amount").toDouble(), position = i) }
+                })
+            }
+
+            db.weight().upsertAll(read("weight.csv").map {
+                val d = LocalDate.parse(it.getValue("date"))
+                BodyWeight(d.toEpochDay(), it.getValue("weight_kg").toDouble(), millis(d, LocalTime.of(8, 0)))
+            })
 
             db.steps().upsert(read("steps.csv").map {
                 StepDay(LocalDate.parse(it.getValue("date")).toEpochDay(), it.getValue("steps").toLong(), "import")

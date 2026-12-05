@@ -61,23 +61,23 @@ fun SettingsScreen() {
     }
 
     val numKb = KeyboardOptions(keyboardType = KeyboardType.Number)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Space.lg, vertical = Space.sm),
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Space.page, vertical = Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         item { Header("Settings") }
         item { SectionLabel("Daily targets") }
         item {
             Panel {
-                Text("Calories (kcal): aim between", style = Type.label)
+                Cap("Calories (kcal): aim between")
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                     Field(kMin, { kMin = it }, "min", Modifier.weight(1f), numKb); Field(kMax, { kMax = it }, "max", Modifier.weight(1f), numKb)
                 }
                 Spacer(Modifier.height(Space.md))
-                Text("Protein (g): aim between", style = Type.label)
+                Cap("Protein (g): aim between")
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                     Field(pMin, { pMin = it }, "min", Modifier.weight(1f), numKb); Field(pMax, { pMax = it }, "max", Modifier.weight(1f), numKb)
                 }
                 Spacer(Modifier.height(Space.md))
-                Text("Steps: at least", style = Type.label)
+                Cap("Steps: at least")
                 Field(st, { st = it }, "steps", keyboard = numKb)
                 Spacer(Modifier.height(Space.md))
                 PrimaryButton("Save targets", {

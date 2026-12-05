@@ -56,7 +56,9 @@ on first launch. Every file is optional; without `data/` the app simply starts e
 | `foods.csv` | name, kind, per, unit, kcal, protein_g, carbs_g, fat_g, fiber_g, default_amount, notes |
 | `exercises.csv` | name, group |
 | `workout_sets.csv` | date, exercise, weight_kg, reps |
-| `food_log.csv` | date, time, food, amount, unit, kcal, protein_g, carbs_g, fat_g |
+| `food_log.csv` | date, time, food, amount, unit, kcal, protein_g, carbs_g, fat_g, meal (optional) |
+| `meals.csv` | meal, food, amount, unit (saved meals) |
+| `weight.csv` | date, weight_kg |
 | `steps.csv` | date, steps |
 | `targets.csv` | key, value (`kcal_min`, `kcal_max`, `protein_min`, `protein_max`, `steps_target`) |
 
@@ -67,7 +69,16 @@ The export (Settings → Export) writes the same formats, so an export can seed 
 
 ## How it works
 
-**Today** shows one card per tracker. **Train**, **Food** and **Steps** are the trackers.
+Five pages: **Report**, **Train**, **Food**, **Weight**, **Steps**. Swipe left and right to move
+between them, or tap the page bar at the bottom. Back on any page returns to the Report.
+
+- **Report.** A daily, weekly, monthly or yearly report (switch at the top; ‹ › steps through
+  periods, tapping the label jumps back to now). It opens with a GitHub-style streak grid: one
+  square per day, darker the more trackers you kept up (trained, logged food, weighed in, reached
+  the step target), with your current and longest streak. Below it each tracker gives its summary
+  for the period: sessions, sets and volume; average calories and protein and days in range;
+  weight change; steps total, average and target days. Charts show days for a week or month and
+  months for a year. Tap a section to open that tracker.
 
 - **Train.** Pick an exercise (most recent first, or type to create one). The screen shows last
   session's sets and your best set, then a weight/reps input pre-filled from your last set today,
@@ -77,6 +88,12 @@ The export (Settings → Export) writes the same formats, so an export can seed 
 - **Food.** Pick from your foods (most eaten first; search matches every word, so `chi co` finds
   *Chicken Breast (cooked)*). The usual amount is pre-filled and calories/protein update as you type.
   Each entry stores its own nutrition, so editing a food later never rewrites past days.
+  **Add meal** logs several foods at once: build a meal (name it Breakfast, Lunch… or anything),
+  add foods and amounts, see the totals, then **Log meal**. **Save meal** keeps it, so next time
+  it's one tap (amounts can still be changed for that time). A logged meal shows as one block on
+  the day; tap a food in it to change its amount, or tap the meal to remove it or save it.
+- **Weight.** One weigh-in per day. Shows your current weight, change over 7, 30 and 90 days,
+  a trend chart (dots are weigh-ins, the line is the 7-day average) and the history.
 - **Steps.** Read from Health Connect, which on Android 14+ counts steps itself with the phone's
   low-power step sensor. The app reads when you open it and keeps each day's total, so history
   outlives Health Connect's 30-day read window. Nothing runs in the background.
@@ -85,46 +102,53 @@ The export (Settings → Export) writes the same formats, so an export can seed 
 
 ```
 app/src/main/java/app/logbook/
-  core/        Db.kt (Room tables + queries), Seed.kt, Csv.kt, Targets.kt, Format.kt, Module.kt
-  design/      Tokens.kt (colour, type, spacing), Components.kt
+  core/        Db.kt (Room tables + queries), Seed.kt, Csv.kt, Targets.kt, Format.kt, Module.kt,
+               Period.kt (report periods and chart buckets)
+  design/      Tokens.kt (colour, type, spacing), Components.kt, Plate.kt (grain, charts, streak grid)
   feature/
+    report/    ReportScreen.kt
     workout/   WorkoutModule.kt
-    food/      FoodModule.kt
+    food/      FoodModule.kt, MealScreens.kt, FoodReport.kt
+    weight/    WeightModule.kt
     steps/     StepsModule.kt, StepsRepo.kt (Health Connect)
     settings/  SettingsScreen.kt (targets, export)
   Modules.kt   the list of trackers
-  MainActivity.kt  bottom bar, navigation, Today screen
+  MainActivity.kt  swipeable pages, page bar, navigation
 ```
 
 Kotlin, Jetpack Compose, Room, Health Connect client 1.1. Min Android 14 (Health Connect is built in).
 
 ### Adding a tracker (the extension seam)
 
-Each tracker is one `TrackerModule` (`core/Module.kt`): a tab, its sub-screens, a Today card,
-and its share of the CSV export. To add, say, body weight:
+Each tracker is one `TrackerModule` (`core/Module.kt`): a swipeable page, its sub-screens, a
+section of the Report, its days on the streak grid, and its share of the CSV export.
+`feature/weight/WeightModule.kt` is a small complete example. To add one:
 
 ```kotlin
-object WeightModule : TrackerModule {
-    override val route = "weight"
-    override val label = "Weight"
-    override val icon = Icons.Filled.MonitorWeight
-    @Composable override fun Screen(nav: NavController) { /* list + add */ }
-    @Composable override fun TodayCard(onOpen: () -> Unit) { /* latest weight */ }
-    override suspend fun export() = listOf(CsvTable("weight.csv", listOf("date", "kg"), rows))
+object HabitModule : TrackerModule {
+    override val route = "habit"
+    override val label = "Habit"
+    override val title = "Habits"
+    @Composable override fun Screen(nav: NavController) { /* the page */ }
+    @Composable override fun ReportSection(period: Period, index: String, onOpen: () -> Unit) { /* summary */ }
+    override fun activeDays(from: Long, to: Long): Flow<Set<Long>> = /* days that count for the streak */
+    override suspend fun export() = listOf(CsvTable("habits.csv", listOf("date", "habit"), rows))
 }
 ```
 
-then add `WeightModule` to `modules` in `Modules.kt`, and its table to `LogbookDb`
-(bump the version and add a Room migration, so existing data is kept).
+then add it to `modules` in `Modules.kt`, and its table to `LogbookDb`. Bump the version and add
+an `AutoMigration` (or a manual migration), so the data already on the phone is kept.
 
 ---
 
 ## Design choices, and why
 
-- **Dark only.** Used in gym lighting, on an OLED screen.
-- **Colour is meaning.** Orange is only for things you can do and "you improved".
-  Green means inside your target range, amber means above it. Below range stays neutral:
-  "not yet" isn't an alarm. Everything else is greyscale.
+- **One style, written down.** The look comes from `reference.png` (a mid-century architectural
+  poster) and is specified in [`DESIGN.md`](DESIGN.md): warm paper with grain, ink linework,
+  big condensed index numerals (`01/05`), monospace caps labels, one red sun disc.
+  Fonts: Barlow, Barlow Condensed and IBM Plex Mono, all under the SIL Open Font License, bundled in `res/font`.
+- **Colour is meaning.** Olive green means inside your target range, target reached or improved.
+  Red means above your range (and delete). Below range stays ink: "not yet" isn't an alarm.
 - **Numbers never jiggle.** All figures use tabular digits, and the "Last time" panel keeps
   its height when you log a new best, so the Log button never jumps under your thumb.
 - **Ranges, not single targets,** for calories and protein, matching how the targets were set.
@@ -149,14 +173,14 @@ then add `WeightModule` to `modules` in `Modules.kt`, and its table to `LogbookD
 
 | | |
 | --- | --- |
-| APK size | 2.9 MB |
-| Cold start | 0.39–0.42 s (3 runs) |
-| Memory | about 31 MB PSS |
+| APK size | 3.3 MB (0.4 MB of it is the bundled fonts) |
+| Cold start | 0.54–0.57 s (3 runs) |
+| Memory | about 29 MB PSS |
 | CPU when idle | 0% (no background work) |
 
 ## Later (not built, on purpose)
 
-- Body weight tracking (your sheet already has a Weight tab, a good first new module)
+- Importing past weights from the sheet's Weight tab (drop a `weight.csv` in `data/` for a fresh install)
 - Charts of an exercise's best set over time
 - Barcode or food-database lookup
 - Workout templates or routines

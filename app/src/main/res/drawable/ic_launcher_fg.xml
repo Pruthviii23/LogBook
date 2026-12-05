@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A barbell built from a 108dp adaptive-icon grid: two plates each side, a bar, one accent collar. -->
+<!-- A barbell in ink over a red sun disc on paper, in the field-plate style (see DESIGN.md). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F4F4F5" android:pathData="M30,52h48v4h-48z" />
-    <path android:fillColor="#F4F4F5" android:pathData="M33,38h6a2,2 0,0 1,2 2v28a2,2 0,0 1,-2 2h-6a2,2 0,0 1,-2 -2v-28a2,2 0,0 1,2 -2z" />
-    <path android:fillColor="#F4F4F5" android:pathData="M69,38h6a2,2 0,0 1,2 2v28a2,2 0,0 1,-2 2h-6a2,2 0,0 1,-2 -2v-28a2,2 0,0 1,2 -2z" />
-    <path android:fillColor="#A6A6AD" android:pathData="M25,44h4a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-16a2,2 0,0 1,2 -2z" />
-    <path android:fillColor="#A6A6AD" android:pathData="M79,44h4a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-16a2,2 0,0 1,2 -2z" />
-    <path android:fillColor="#FF5A36" android:pathData="M43,49h3v10h-3z M62,49h3v10h-3z" />
+    <path android:fillColor="#D04030" android:pathData="M54,42m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0" />
+    <path android:fillColor="#2D2A1E" android:pathData="M30,52h48v4h-48z" />
+    <path android:fillColor="#2D2A1E" android:pathData="M33,38h6v32h-6z" />
+    <path android:fillColor="#2D2A1E" android:pathData="M69,38h6v32h-6z" />
+    <path android:fillColor="#5E6934" android:pathData="M25,44h6v20h-6z" />
+    <path android:fillColor="#5E6934" android:pathData="M77,44h6v20h-6z" />
+    <path android:fillColor="#2D2A1E" android:pathData="M22,74h64v1h-64z" />
 </vector>
